@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>منصة اختبارات القدرات</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1b2433;--mut:#6b7587;--pri:#1d4ed8;--ok:#15803d;--okb:#dcfce7;--no:#b91c1c;--nob:#fee2e2;--bd:#d8deea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111827;--card:#1f2937;--tx:#f3f4f6;--mut:#9ca3af;--pri:#60a5fa;--ok:#4ade80;--okb:#14532d;--no:#f87171;--nob:#7f1d1d;--bd:#374151}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.7}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px}
+h1{font-size:1.3rem;margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,button{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+.stats{display:flex;justify-content:space-between;color:var(--mut);font-size:.95rem;margin-bottom:6px}
+.bar{height:8px;background:var(--bd);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .3s}
+.qt{display:flex;gap:10px;align-items:flex-start;font-size:1.15rem;font-weight:700}
+.spk{flex:none;font-size:1.2rem}
+.opt{display:flex;gap:10px;width:100%;text-align:right;margin-top:10px;padding:12px}
+.opt b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--bd);display:grid;place-items:center;font-size:.9rem}
+.opt.ok{background:var(--okb);border-color:var(--ok)}
+.opt.no{background:var(--nob);border-color:var(--no)}
+.opt:disabled{cursor:default;opacity:1}
+.fb{margin-top:12px;padding:10px;border-radius:10px;font-weight:700}
+.fb.ok{background:var(--okb);color:var(--ok)}.fb.no{background:var(--nob);color:var(--no)}
+.note{margin-top:10px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:.9rem}
+.big{font-size:2.6rem;font-weight:800;text-align:center;color:var(--pri)}
+.sum{display:flex;justify-content:space-around;text-align:center;margin:12px 0}
+.hide{display:none}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>📚 منصة اختبارات القدرات</h1>
+    <div class="row">
+      <select id="sel" aria-label="النموذج"></select>
+      <button id="imp">⬆️ استيراد نموذج (JSON)</button>
+      <input type="file" id="file" accept=".json" class="hide">
+    </div>
+    <small id="info"></small>
+  </div>
+
+  <div id="quiz" class="card">
+    <div class="stats"><span id="pos"></span><span>✅ <b id="c">0</b> &nbsp; ❌ <b id="w">0</b></span></div>
+    <div class="bar"><i id="pb"></i></div>
+    <div class="qt" style="margin-top:16px"><button class="spk" id="spk" title="قراءة السؤال">🔊</button><div id="q"></div></div>
+    <div id="opts"></div>
+    <div id="fb"></div>
+    <div id="note" class="note hide">⚠️ نص السؤال أو شكله في ملف الـ PDF الأصلي، راجعه ثم اختر إجابتك.</div>
+    <div class="row" style="margin-top:14px"><button class="pri hide" id="next">التالي ←</button></div>
+  </div>
+
+  <div id="res" class="card hide">
+    <h1>النتيجة النهائية</h1>
+    <div class="big" id="pct"></div>
+    <div class="sum"><div>✅ صحيحة<br><b id="rc"></b></div><div>❌ خاطئة<br><b id="rw"></b></div><div>📋 المجموع<br><b id="rt"></b></div></div>
+    <div class="row"><button class="pri" id="again">🔄 إعادة الاختبار</button><button id="wrongOnly">❗ إعادة الأسئلة الخاطئة فقط</button></div>
+  </div>
+</div>
+
+<script>
+/* بنية البيانات: لإضافة نموذج جديد أضف كائناً جديداً إلى MODELS (أو استورد ملف JSON بنفس الشكل).
+   a = رقم الإجابة الصحيحة (0=أ، 1=ب، 2=ج، 3=د)، fig:true = يحتاج مراجعة بصرية. */
+const MODELS=[
+{name:"اختبار 6 (بالنص)",qs:[
+{q:"مكعب طول حرفه 2 سم وُضع فيه مكعب طول حرفه 1 سم. ما الحجم المتبقي من المكعب الأول؟",o:["1","5","6","7"],a:3},
+{q:"أوجد قيمة س (زاويتان متقابلتان بالرأس: 3س و 30°).",o:["10","15","30","45"],a:0,fig:true},
+{q:"تحرك عقرب الساعات من الساعة الثانية إلى الساعة الثامنة، كم الزاوية التي قطعها؟",o:["60","120","180","240"],a:2},
+{q:"اشترى تاجر سلعة بـ 90 ريال ويبيعها بربح 50%، وأي مشترٍ يدفع نقداً له خصم 30% من سعر البيع. ما نسبة ربح التاجر إذا باع السلعة نقداً؟",o:["20%","15%","10%","5%"],a:3},
+{q:"10 مضروبة في نفسها 20 مرة = ......",o:["10 × 20","10^20","10 + 20","20^10"],a:1},
+{q:"عامل يصنع كراسي يحصل في الأسبوع على 500 ريال، وكل كرسي يصنعه يأخذ 10 ريال. فإذا صنع 75 كرسي في 8 أسابيع، كم المبلغ الذي سيأخذه؟",o:["4000","4200","4500","4750"],a:3},
+{q:"ما الحد التالي: 4 ، 8 ، 12 ، ......",o:["14","15","16","18"],a:2},
+{q:"إذا كان متوسط القيم: 3 ، 8 ، 12 ، س يساوي 20، ما قيمة س؟",o:["55","56","57","58"],a:2},
+{q:"قطعة خشب طولها 24 كم، يراد تقطيعها إلى 24 قطعة صغيرة، كم عدد مرات تقطيعها؟",o:["22","23","24","25"],a:1},
+{q:"إذا كان خمسة أمثال عدد مطروح منها 10 يساوي مثلي العدد مضاف إليه 2، ما هذا العدد؟",o:["2","3","4","5"],a:2}
+]},
+{name:"اختبار 8 (بالنص)",qs:[
+{q:"إذا كان 28 ÷ 100 = 7 ÷ س، أوجد قيمة س.",o:["4","2.5","25","30"],a:2},
+{q:"64 − 16 ÷ ( 2 × 4 ) = ..........",o:["8","32","62","72"],a:2},
+{q:"إذا كانت علبة الأقلام بها 12 قلم وعلبة الدفاتر بها 8 دفاتر، اشترى شخص علب أقلام ودفاتر، ما أقل عدد من كلٍّ من الأقلام والدفاتر يمكن أن يشتريه بحيث يتساوى عدد الأقلام والدفاتر؟",o:["16","24","36","48"],a:1},
+{q:"( ن + ن ) × ن × ( ن − ن ) = .......",o:["ن","ن^ن","0","1"],a:2},
+{q:"إذا كانت مصاريف مدرسة 10000 ريال وزادت المصاريف 20%، ويوجد خصم 5% للطلاب الأخوة، كم المصاريف التي يدفعها أب لولدين؟",o:["24000","23000","22800","22750"],a:2},
+{q:"أوجد الحد التالي: 2 ، 4 ، 8 ، 14 ، 22 ، ....",o:["30","32","34","36"],a:1},
+{q:"في فصل حضر كل الطلاب ماعدا 11 طالب وغاب كل الطلاب ما عدا 23 طالب، كم عدد طلاب الفصل؟",o:["32","33","34","35"],a:2}
+]}
+];
+
+const KEYS={"اختبار 1":"012012011121221011330312321301333312120322320221","اختبار 2":"112230110012100123222233122231132312211111221331","اختبار 3":"120012022122120200023022103001031112021200201321","اختبار 4":"122021130120332201333220200221113202022132200213","اختبار 5":"022323232021210222112203112011201212201121020020","اختبار 6":"320321012020331013021331112121302203120221012131","اختبار 7":"331211111222213113120331122122202001131303003332","اختبار 8":"203222313122113112103230021011011002030222311202","اختبار 9":"321113222111111101212120111201110110130023013011","اختبار 10":"130222011312220011123202312330121330122312222212","اختبار 11":"332222120010312202231123213222201111101310210101","اختبار 12":"122213231121111112221300100202223003212310212212","اختبار 13":"200100223212211100222213022031120122102020202230","اختبار 14":"120032012301210221231320000102200123313320003021","اختبار 15":"312310013031201101222002032011210310210021220201","اختبار 16":"231012020330000231002022303002332032200320112301","اختبار 24":"033210011223313011010323110322111301101120233231","اختبار 25":"210230123022321300222021211113302220130013230111","اختبار 26":"022121132111030311322100220130133211122222101033","اختبار 27":"332330211032232210132031233331222111001132102102","اختبار 28":"222331312220311112222113222121223302102220100113","اختبار 29":"231222321213121323031322211323310212210130120030","اختبار 30":"321220001001331122030212233122123320211211030100","اختبار 100":"100031301231230000333113201312211101010323012312","اختبار 101":"230213112203312022212121111210002121322100300211","اختبار 103":"211023013132320213030222012031111203022021220131","اختبار 104":"313221120222010000000111222310130330023200232020","اختبار 106":"032213223302231222320221320023231233320021113022","زبدة القدرات 1":"0122112121011330312321301333312103230221123000210322112","زبدة القدرات 3":"3220202111320201320021323232202112212203211201212212100","زبدة القدرات 10":"1123203211302012012302203220333211033310301323122101022","زبدة القدرات 20":"2003202110212200323002002300320201120111032223312020121","زبدة القدرات 21":"0221031122123221121222111111312011123221322111101320122","الاختبار (ميار)":"230123122110002121022012231033212310022111011323"};
+/* نماذج مفاتيح الإجابات فقط: السؤال الكامل في ملف PDF الأصلي */
+Object.entries(KEYS).forEach(([name,s])=>MODELS.push({name,qs:[...s].map((c,n)=>({q:"السؤال "+(n+1)+": افتح ملف الـ PDF وحدد إجابتك",o:["خيار أ","خيار ب","خيار ج","خيار د"],a:+c,fig:true}))}));
+const L=["أ","ب","ج","د"];
+const $=id=>document.getElementById(id);
+let m,list,i,cor,wrg,wrongIdx,locked;
+
+function fillSel(){$("sel").innerHTML=MODELS.map((x,k)=>`<option value="${k}">${x.name} (${x.qs.length} سؤال)</option>`).join("")}
+function start(ids){
+  speechSynthesis.cancel();
+  m=MODELS[+$("sel").value];
+  list=ids||m.qs.map((_,k)=>k);
+  i=0;cor=0;wrg=0;wrongIdx=[];
+  $("res").classList.add("hide");$("quiz").classList.remove("hide");
+  $("info").textContent=`النموذج الحالي: ${m.name} — عدد الأسئلة: ${m.qs.length}`+(ids?` (جولة: ${ids.length} سؤال)`:"");
+  show();
+}
+function show(){
+  const k=list[i],d=m.qs[k];locked=false;
+  speechSynthesis.cancel();
+  $("pos").textContent=`السؤال ${i+1} من ${list.length}`;
+  $("pb").style.width=(i/list.length*100)+"%";
+  $("c").textContent=cor;$("w").textContent=wrg;
+  $("q").textContent=d.q;
+  $("fb").innerHTML="";$("next").classList.add("hide");
+  $("note").classList.toggle("hide",!d.fig);
+  $("opts").innerHTML="";
+  d.o.forEach((t,n)=>{
+    const b=document.createElement("button");b.className="opt";
+    b.innerHTML=`<b>${L[n]}</b><span></span>`;b.lastChild.textContent=t;
+    b.onclick=()=>pick(n);$("opts").appendChild(b);
+  });
+}
+function pick(n){
+  if(locked)return;locked=true;
+  const k=list[i],d=m.qs[k],bs=$("opts").children;
+  [...bs].forEach(b=>b.disabled=true);
+  bs[d.a].classList.add("ok");
+  if(n===d.a){cor++;$("fb").innerHTML='<div class="fb ok">✅ إجابة صحيحة</div>'}
+  else{wrg++;wrongIdx.push(k);bs[n].classList.add("no");
+    $("fb").innerHTML=`<div class="fb no">❌ إجابة خاطئة — الصحيحة: ${L[d.a]}) ${d.o[d.a]}</div>`}
+  $("c").textContent=cor;$("w").textContent=wrg;
+  $("pb").style.width=((i+1)/list.length*100)+"%";
+  $("next").textContent=i===list.length-1?"عرض النتيجة":"التالي ←";
+  $("next").classList.remove("hide");
+}
+function next(){ if(i<list.length-1){i++;show()} else finish() }
+function finish(){
+  speechSynthesis.cancel();
+  $("quiz").classList.add("hide");$("res").classList.remove("hide");
+  $("pct").textContent=Math.round(cor/list.length*100)+"%";
+  $("rc").textContent=cor;$("rw").textContent=wrg;$("rt").textContent=list.length;
+  $("wrongOnly").classList.toggle("hide",!wrongIdx.length);
+}
+let speaking=false;
+$("spk").onclick=()=>{
+  if(!("speechSynthesis" in window))return alert("المتصفح لا يدعم القراءة الصوتية");
+  if(speechSynthesis.speaking){speechSynthesis.cancel();return}
+  const d=m.qs[list[i]];
+  const u=new SpeechSynthesisUtterance(d.q+". "+d.o.map((t,n)=>L[n]+": "+t).join(". "));
+  u.lang="ar-SA";speechSynthesis.speak(u);
+};
+$("next").onclick=next;
+$("sel").onchange=()=>start();
+$("again").onclick=()=>start();
+$("wrongOnly").onclick=()=>start([...wrongIdx]);
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    let j=JSON.parse(r.result);j=Array.isArray(j)?j:[j];
+    j.forEach(x=>{if(!x.name||!Array.isArray(x.qs))throw 0;MODELS.push(x)});
+    fillSel();$("sel").value=MODELS.length-1;start();
+  }catch(err){alert("صيغة الملف غير صحيحة. المطلوب: {name, qs:[{q,o:[..],a:0}]}")}};
+  r.readAsText(f);e.target.value="";
+};
+fillSel();start();
+</script>
+</body>
+</html>
